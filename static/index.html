@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artham అర్థం – AI Document Decoder</title>
+<meta name="description" content="Artham is an AI-powered document decoder that explains fee receipts, notices and official letters in simple Telugu or English.">
+<meta name="theme-color" content="#0f766e">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#0f766e;--primary-dark:#0b5a54;--bg:#f3f7f7;--card:#fff;--tx:#12302e;--mut:#5b7270;--danger:#b42318;--warnbg:#fff1ef;--ok:#e6f4f2;--accent:#fcd34d}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:18px;line-height:1.5}
+header{background:var(--primary);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:24px}header small{display:block;font-size:13px;opacity:.9}
+.lang{display:flex;background:rgba(255,255,255,.2);border-radius:999px;padding:3px}
+.lang button{border:0;background:transparent;color:#fff;font:inherit;font-size:16px;padding:8px 16px;border-radius:999px;min-height:44px;cursor:pointer}
+.lang button.on{background:#fff;color:var(--primary-dark);font-weight:700}
+.app-shell{max-width:1280px;margin:26px auto;padding:0 20px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start}
+main{max-width:850px;width:100%;margin:0 auto;padding:0}
+.sidebar{background:#fff;border:1px solid #dce9e7;border-radius:18px;padding:18px;box-shadow:0 8px 28px rgba(15,60,56,.06);position:sticky;top:88px}
+.side-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.side-head h2{margin:0;color:var(--primary-dark);font-size:19px}
+.history-list{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto}
+.history-item{width:100%;text-align:left;padding:11px;border:1px solid #e3eceb;border-radius:12px;background:#fbfdfd;cursor:pointer;font:inherit;color:var(--tx);transition:.18s}
+.history-item:hover,.history-item.active{background:#e6f4f2;border-color:var(--primary)}
+.history-item strong{display:block;font-size:14px;overflow-wrap:anywhere}.history-item small{display:block;color:var(--mut);font-size:12px;margin-top:4px}
+.history-empty{text-align:center;padding:20px 8px;color:var(--mut);font-size:14px}
+.clear-history{width:100%;margin-top:14px;padding:10px;background:#fff;color:#b42318;border:1px solid #efc9c5;border-radius:10px;cursor:pointer;font:inherit;font-size:15px}
+.workspace-title{font-size:25px;color:var(--primary-dark);margin:0 0 4px}.workspace-subtitle{font-size:14px;color:var(--mut);margin:0 0 16px}
+@media(max-width:820px){.app-shell{grid-template-columns:1fr;padding:0 12px;margin:14px auto;gap:14px}.sidebar{position:static}.history-list{max-height:210px}main{max-width:100%}}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--primary-dark)}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--primary);color:#fff;font:inherit;font-weight:700;font-size:19px;padding:14px;margin-bottom:10px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--primary-dark);border:2px solid var(--primary)}
+.btn.small{min-height:48px;font-size:16px;width:auto;display:inline-block;padding:10px 18px;margin:4px 6px 0 0}
+.btn:disabled{opacity:.6}
+#preview{width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#eef3f3;margin-bottom:10px}
+.fileinfo{padding:12px;background:#e6f4f2;border-radius:12px;margin:8px 0;color:var(--primary-dark);font-size:15px;overflow-wrap:anywhere}
+.hint{color:var(--mut);font-size:15px;text-align:center}
+.loading{text-align:center;padding:30px 10px;color:var(--primary-dark);font-weight:600}
+.spin{width:44px;height:44px;border:5px solid #cfe5e2;border-top-color:var(--primary);border-radius:50%;margin:0 auto 12px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #d8e4e3}
+.kv:last-child{border:0}.kv span{color:var(--mut)}.kv b{text-align:right}
+.big{font-size:26px;font-weight:700;color:var(--primary-dark)}
+ol{margin:0;padding-left:24px}li{margin-bottom:6px}
+.warn{background:var(--warnbg);border:2px solid #f1b5ae}.warn h2{color:var(--danger)}
+.note{background:#fff8e1;border:1px solid #f2d98a;color:#6b5200;font-size:16px}
+.err{background:var(--warnbg);color:var(--danger);border-radius:12px;padding:12px;margin-bottom:12px}
+.msgs{max-height:260px;overflow:auto;margin-bottom:8px}
+.m{padding:10px 12px;border-radius:12px;margin-bottom:8px;max-width:90%}
+.m.user{background:var(--ok);margin-left:auto}.m.bot{background:#f0f2f5}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;min-height:50px;font:inherit;font-size:17px;padding:8px 12px;border:2px solid #cfdcdb;border-radius:12px}
+.ask button{min-width:70px;border:0;border-radius:12px;background:var(--primary);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.disc{font-size:14px;color:var(--mut);text-align:center;margin:10px 0 24px}
+.hidden{display:none}
+.st{padding:2px 12px;border-radius:999px;font-size:16px;background:#eee}
+.st.paid{background:#d9f2e3;color:#14633a}.st.partial{background:#fff0c9;color:#7a5700}.st.unpaid{background:#ffe0dc;color:#b42318}
+
+/* ===== Professional polish ===== */
+:root{--line:#dce9e7;--shadow:0 1px 2px rgba(15,60,56,.06),0 8px 24px rgba(15,60,56,.06)}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{font-size:16px;line-height:1.6;background:linear-gradient(180deg,#eef5f4 0,var(--bg) 280px)}
+header{background:linear-gradient(135deg,#0f766e 0,#0b5a54 100%);padding:14px max(20px,calc((100vw - 1280px)/2 + 20px));box-shadow:0 2px 12px rgba(11,90,84,.25)}
+header h1{font-size:24px;font-weight:700;letter-spacing:.2px}
+header small{font-size:13px;opacity:.85;font-weight:400;margin-top:2px}
+.lang{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22)}
+.lang button{font-size:15px;min-height:40px;transition:background .18s,color .18s}
+.lang button:not(.on):hover{background:rgba(255,255,255,.14)}
+.sidebar,.card{border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px}
+.card{padding:20px 22px;margin-bottom:16px}
+.card h2{font-size:15px;text-transform:none;letter-spacing:.2px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #e6efee}
+.workspace-title{font-size:28px;font-weight:700;letter-spacing:-.2px}
+.workspace-subtitle{font-size:15px;margin-bottom:20px}
+.btn{border-radius:10px;min-height:52px;font-size:16px;font-weight:600;letter-spacing:.2px;transition:background .18s,box-shadow .18s,transform .08s;box-shadow:0 1px 2px rgba(11,90,84,.25)}
+.btn:hover:not(:disabled){background:var(--primary-dark);box-shadow:0 4px 12px rgba(11,90,84,.25)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.alt{box-shadow:none;border-width:1.5px}
+.btn.alt:hover:not(:disabled){background:#e6f4f2;color:var(--primary-dark)}
+.btn.small{font-size:15px;min-height:44px;border-radius:8px}
+.btn:focus-visible,.lang button:focus-visible,.history-item:focus-visible,.clear-history:focus-visible,.ask button:focus-visible{outline:3px solid #99d5cf;outline-offset:2px}
+.ask input{border:1.5px solid #cfdcdb;border-radius:10px;font-size:16px;transition:border-color .18s,box-shadow .18s}
+.ask input:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+.ask button{border-radius:10px;transition:background .18s}.ask button:hover{background:var(--primary-dark)}
+.history-item{border-radius:10px}
+.clear-history{border-radius:8px;transition:background .18s}.clear-history:hover{background:#fff1ef}
+.kv{padding:10px 0}
+.big{font-size:28px}
+.m{font-size:15px;line-height:1.55}
+.hint{font-size:14px}
+.disc{font-size:13px;margin:6px 0 28px}
+.site-footer{border-top:1px solid var(--line);background:#fff;text-align:center;padding:20px 16px;color:var(--mut);font-size:13px;line-height:1.7}
+.site-footer strong{color:var(--primary-dark);font-weight:600}
+@media(max-width:820px){.card{padding:16px}.workspace-title{font-size:23px}header{padding:12px 16px}}
+body{min-height:100vh;display:flex;flex-direction:column}.app-shell{width:100%;flex:1}
+
+/* ===== Layout: full-height sidebar + clean white workspace ===== */
+body{background:#fff}
+header{background:#0f766e;box-shadow:none;border-bottom:1px solid #0b5a54;padding:12px 24px;min-height:72px}
+header h1 span{color:#fcd34d}
+.lang{background:#0b5a54;border:0}
+.app-shell{max-width:none;margin:0;padding:0;gap:0;grid-template-columns:340px minmax(0,1fr);align-items:stretch}
+.sidebar{position:sticky;top:87px;height:calc(100vh - 87px);align-self:start;display:flex;flex-direction:column;border:0;border-right:1px solid #e2e8f0;border-radius:0;box-shadow:none;background:#f3f7f7;padding:26px 24px}
+.side-head h2{font-size:22px;color:#12302e}
+.history-list{flex:1;max-height:none}
+.history-item{background:#fff}
+.clear-history{margin-top:auto;border:1.5px solid #ef4444;color:#dc2626;background:#fff;padding:12px;font-weight:600}
+.clear-history:hover{background:#fef2f2}
+main{max-width:none;margin:0;padding:56px clamp(24px,5vw,72px) 32px}
+main>*{max-width:860px}
+.workspace-title{font-size:40px;line-height:1.2;color:#12302e;margin-bottom:10px}
+.workspace-subtitle{font-size:19px;margin-bottom:30px}
+#upload.card{border:2px solid #5eead4;border-radius:16px;box-shadow:none;padding:32px;background:#fff}
+#upload .hint{margin:6px 0 0;font-size:15px}
+.disc{text-align:left;margin-top:18px}
+@media(max-width:820px){
+  .app-shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid #e2e8f0;padding:18px 16px}
+  .history-list{max-height:180px}.clear-history{margin-top:14px}
+  main{padding:24px 16px}.workspace-title{font-size:28px}#upload.card{padding:18px}
+}
+@media print{header,.sidebar,.site-footer{display:none}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<header>
+  <div><h1>Artham <span style="font-weight:400">అర్థం</span></h1><small id="tag"></small></div>
+  <div class="lang"><button id="l-te" class="on">తెలుగు</button><button id="l-en">English</button></div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="side-head"><h2><span id="historyTitle">History</span></h2><span aria-hidden="true">◷</span></div>
+    <div id="historyList" class="history-list"><div class="history-empty" id="historyEmpty">No documents analyzed yet.</div></div>
+    <button id="clearHistory" class="clear-history" type="button"><span id="clearHistoryText">Clear history</span></button>
+  </aside>
+  <main>
+  <h2 class="workspace-title" id="welcomeTitle">Welcome to Artham</h2>
+  <p class="workspace-subtitle" id="welcomeSubtitle">Understand your documents with AI in simple Telugu or English.</p>
+  <div id="err" class="err hidden"></div>
+
+  <section id="upload" class="card">
+    <img id="preview" class="hidden" alt="Document preview">
+    <div id="fileInfo" class="fileinfo hidden"></div>
+    <button class="btn" id="btnCam"></button>
+    <button class="btn alt" id="btnFile"></button>
+    <p class="hint" id="hintTxt"></p>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" hidden>
+  </section>
+
+  <div id="loading" class="card loading hidden"><div class="spin"></div><div id="loadTxt"></div></div>
+
+  <section id="result" class="hidden">
+    <div class="card"><h2 id="t-sum"></h2><div id="dtype" style="font-weight:700"></div><p id="sum"></p>
+      <button class="btn small" id="btnListen"></button><button class="btn small alt" id="btnCopy"></button></div>
+    <div class="card" id="cFee"><h2 id="t-fee"></h2><div id="fee"></div></div>
+    <div class="card" id="cKey"><h2 id="t-key"></h2><div id="keys"></div></div>
+    <div class="card" id="cDates"><h2 id="t-dates"></h2><div id="dates"></div></div>
+    <div class="card" id="cAmts"><h2 id="t-amts"></h2><div id="amts"></div></div>
+    <div class="card" id="cTodo"><h2 id="t-todo"></h2><ol id="todo"></ol></div>
+    <div class="card warn" id="cWarn"><h2 id="t-warn"></h2><ul id="warns" style="margin:0;padding-left:22px"></ul></div>
+    <div class="card note hidden" id="cLow"></div>
+    <div class="card"><h2 id="t-ask"></h2><div class="msgs" id="msgs"></div>
+      <div class="ask"><input id="q" type="text"><button id="send"></button></div></div>
+    <button class="btn" id="btnPdf"></button>
+    <button class="btn alt" id="btnNew"></button>
+  </section>
+  <p class="disc" id="disc"></p>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div><strong>Artham అర్థం</strong> &middot; AI Document Decoder</div>
+  <div>Powered by Google Gemini &middot; AI explanations are for guidance only &mdash; verify important details with the issuing office.</div>
+</footer>
+
+<script>
+const T={
+ te:{tag:"ఏ పత్రాన్నైనా సులభంగా అర్థం చేసుకోండి",history:"పత్రాల చరిత్ర",clear:"చరిత్ర తొలగించండి",welcome:"Artham కు స్వాగతం",subtitle:"మీ పత్రాలను సులభమైన తెలుగు లేదా ఇంగ్లీష్‌లో అర్థం చేసుకోండి.",empty:"ఇంకా పత్రాలు విశ్లేషించలేదు.",cam:"పత్రం ఫోటో తీయండి",file:"PDF / Word / ఫోటో ఎంచుకోండి",hint:"PDF, Word (.docx), JPG లేదా PNG — 10 MB వరకు",
+  load:"మీ పత్రాన్ని చదువుతున్నాను...",sum:"సారాంశం",key:"ముఖ్య వివరాలు",todo:"మీరు ఏమి చేయాలి",warn:"జాగ్రత్త",ask:"ఈ పత్రం గురించి ప్రశ్న అడగండి",
+  ph:"మీ ప్రశ్న...",send:"పంపు",listen:"వినండి",copy:"కాపీ",newdoc:"కొత్త పత్రం",amount:"చెల్లించాల్సిన మొత్తం",deadline:"చివరి తేదీ",
+  fee:"ఫీజు రసీదు వివరాలు",dates:"ముఖ్యమైన తేదీలు",amts:"ముఖ్యమైన మొత్తాలు",pdf:"⬇️ PDF రిపోర్ట్ డౌన్‌లోడ్",pdfBusy:"PDF తయారవుతోంది...",
+  feeL:["విద్యార్థి పేరు","కళాశాల పేరు","రసీదు సంఖ్య","మొత్తం ఫీజు","చెల్లించిన మొత్తం","బాకీ మొత్తం","చెల్లింపు తేదీ","చెల్లింపు స్థితి"],
+  status:{paid:"చెల్లించారు",partial:"కొంత చెల్లించారు",unpaid:"చెల్లించలేదు",unknown:"తెలియదు"},
+  errType:"దయచేసి PDF, DOCX, JPG, JPEG, PNG లేదా WEBP ఫైల్ ఎంచుకోండి.",errSize:"ఫైల్ 10 MB కంటే పెద్దగా ఉంది. చిన్న ఫైల్ ఎంచుకోండి.",errEmpty:"ఈ ఫైల్ ఖాళీగా ఉంది.",reportTitle:"Artham పత్ర విశ్లేషణ నివేదిక",qa:"ప్రశ్నలు & సమాధానాలు",file_:"ఫైల్",
+  low:"ఫోటో స్పష్టంగా లేదు. దయచేసి మంచి వెలుతురులో మళ్లీ ఫోటో తీయండి.",
+  disc:"ఇది AI వివరణ. ముఖ్యమైన వివరాలను అధికారిక కార్యాలయంలో సరిచూసుకోండి.",thinking:"ఆలోచిస్తున్నాను...",speech:"te-IN"},
+ en:{tag:"Understand any document, simply",history:"Document History",clear:"Clear history",welcome:"Welcome to Artham",subtitle:"Understand your documents with AI in simple Telugu or English.",empty:"No documents analyzed yet.",cam:"Take a photo of the document",file:"Choose PDF / Word / image",hint:"PDF, Word (.docx), JPG or PNG — up to 10 MB",
+  load:"Reading your document...",sum:"Summary",key:"Key details",todo:"What you should do",warn:"Be careful",ask:"Ask a question about this document",
+  ph:"Your question...",send:"Send",listen:"Listen",copy:"Copy",newdoc:"New document",amount:"Amount due",deadline:"Deadline",
+  fee:"Fee receipt details",dates:"Important dates",amts:"Important amounts",pdf:"⬇️ Download PDF report",pdfBusy:"Creating PDF...",
+  feeL:["Student name","College name","Receipt number","Total fee","Amount paid","Amount due","Payment date","Payment status"],
+  status:{paid:"Paid",partial:"Partially paid",unpaid:"Unpaid",unknown:"Unknown"},
+  errType:"Please choose a PDF, DOCX, JPG, JPEG, PNG or WEBP file.",errSize:"File is larger than 10 MB. Please choose a smaller document.",errEmpty:"This file is empty.",reportTitle:"Artham Document Analysis Report",qa:"Questions & answers",file_:"File",
+  low:"The photo is not clear. Please retake it in better light.",
+  disc:"AI explanation. Please verify important details with the official source.",thinking:"Thinking...",speech:"en-IN"}
+};
+const MAX_MB=10;
+let lang="te",selectedFile=null,doc=null,history=[];
+const HISTORY_KEY="artham_document_history_v1";
+let activeHistoryId=null;
+const $=id=>document.getElementById(id), show=(id,on=true)=>$(id).classList.toggle("hidden",!on);
+function readSavedHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]")}catch{return []}}
+function writeSavedHistory(items){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,30)))}catch(e){showErr("Browser storage is full. Clear some history and try again.")}}
+function saveDocumentHistory(filename,result){
+  const items=readSavedHistory();
+  const item={id:Date.now().toString()+Math.random().toString(16).slice(2),filename,date:new Date().toISOString(),language:lang,result,chat:[]};
+  items.unshift(item);writeSavedHistory(items);activeHistoryId=item.id;displayHistory();
+}
+function displayHistory(){
+  const list=$("historyList");list.textContent="";const items=readSavedHistory();
+  if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.id="historyEmpty";empty.textContent=T[lang].empty;list.append(empty);return;}
+  items.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="history-item"+(item.id===activeHistoryId?" active":"");
+    const name=document.createElement("strong");name.textContent=""+item.filename;
+    const date=document.createElement("small");date.textContent=new Date(item.date).toLocaleString();
+    b.append(name,date);b.onclick=()=>openHistory(item.id);list.append(b);});
+}
+function updateSavedChat(){if(!activeHistoryId)return;const items=readSavedHistory();const item=items.find(x=>x.id===activeHistoryId);if(item){item.chat=history.slice(-20);writeSavedHistory(items);}}
+function openHistory(id){
+  const item=readSavedHistory().find(x=>x.id===id);if(!item)return;
+  activeHistoryId=id;selectedFile=null;doc=item.result;lang=item.language||"te";history=item.chat||[];paintStatic();
+  $("msgs").textContent="";history.forEach(m=>add(m.role,m.text));render(doc);
+  $("fileInfo").textContent=""+item.filename;show("fileInfo");show("preview",false);show("upload",false);show("result");showErr("");displayHistory();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function paintStatic(){
+  const t=T[lang];
+  $("historyTitle").textContent=t.history;$("clearHistoryText").textContent=t.clear;$("welcomeTitle").textContent=t.welcome;$("welcomeSubtitle").textContent=t.subtitle;
+  $("tag").textContent=t.tag;$("btnCam").textContent=t.cam;$("btnFile").textContent=t.file;$("hintTxt").textContent=t.hint;
+  $("loadTxt").textContent=t.load;$("t-sum").textContent=t.sum;$("t-key").textContent=t.key;$("t-todo").textContent=t.todo;
+  $("t-warn").textContent=t.warn;$("t-ask").textContent=t.ask;$("q").placeholder=t.ph;$("send").textContent=t.send;
+  $("btnListen").textContent=t.listen;$("btnCopy").textContent=t.copy;$("btnNew").textContent=t.newdoc;$("disc").textContent=t.disc;
+  $("cLow").textContent=t.low;$("t-fee").textContent=t.fee;$("t-dates").textContent=t.dates;$("t-amts").textContent=t.amts;$("btnPdf").textContent=t.pdf;
+  $("l-te").classList.toggle("on",lang==="te");$("l-en").classList.toggle("on",lang==="en");
+  const he=$("historyEmpty");if(he)he.textContent=t.empty;   // keep empty-history text in the selected language
+  document.documentElement.lang=lang;
+}
+function showErr(m){$("err").textContent=m;show("err",!!m)}
+
+function render(d){
+  const t=T[lang];doc=d;
+  const dt=d.document_type||"";$("dtype").textContent=dt.charAt(0).toUpperCase()+dt.slice(1);show("welcomeTitle",false);show("welcomeSubtitle",false);$("sum").textContent=d.plain_summary||"";
+  const rows=[];
+  if(d.amount_due)rows.push([t.amount,d.amount_due,true]);
+  if(d.deadline)rows.push([t.deadline,d.deadline,true]);
+  (d.key_details||[]).forEach(k=>rows.push([k.label,k.value,false]));
+  $("keys").innerHTML="";
+  rows.forEach(([l,v,big])=>{const r=document.createElement("div");r.className="kv";
+    const s=document.createElement("span");s.textContent=l;const b=document.createElement("b");b.textContent=v;if(big)b.className="big";
+    r.append(s,b);$("keys").append(r)});
+  show("cKey",rows.length>0);
+  const fr=d.fee_receipt||{},isFee=!!fr.is_fee_receipt;
+  $("fee").innerHTML="";
+  if(isFee){
+    ["student_name","college_name","receipt_number","total_fee","amount_paid","amount_due","payment_date","payment_status"].forEach((k,i)=>{
+      let v=fr[k]||"";if(k==="payment_status")v=t.status[v]||v;
+      const r=document.createElement("div");r.className="kv";
+      const s=document.createElement("span");s.textContent=t.feeL[i];const b=document.createElement("b");b.textContent=v||"—";
+      if(k==="amount_due"&&v&&v!=="—")b.className="big";
+      if(k==="payment_status"&&fr[k])b.className="st "+fr[k];
+      r.append(s,b);$("fee").append(r)});
+  }
+  show("cFee",isFee);
+  const pairs=(id,arr)=>{$(id).innerHTML="";(arr||[]).filter(x=>x&&(x.label||x.value)).forEach(x=>{
+    const r=document.createElement("div");r.className="kv";const s=document.createElement("span");s.textContent=x.label||"";
+    const b=document.createElement("b");b.textContent=x.value||"";r.append(s,b);$(id).append(r)});
+    show("c"+(id==="dates"?"Dates":"Amts"),$(id).children.length>0)};
+  pairs("dates",d.important_dates);pairs("amts",d.important_amounts);
+  const fill=(id,arr)=>{$(id).innerHTML="";(arr||[]).forEach(x=>{const li=document.createElement("li");li.textContent=x;$(id).append(li)})};
+  fill("todo",d.what_to_do);show("cTodo",(d.what_to_do||[]).length>0);
+  fill("warns",d.warnings);show("cWarn",(d.warnings||[]).length>0);
+  show("cLow",d.confidence==="low");
+  show("result");
+}
+
+async function post(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({error:"Server error"}));
+  if(!r.ok||j.error)throw new Error(j.error||"Something went wrong");
+  return j;
+}
+
+async function analyze(replace=false){
+  if(!selectedFile)return;
+  showErr("");show("upload",false);show("result",false);show("loading");
+  try{
+    const form=new FormData();form.append("file",selectedFile);form.append("lang",lang);
+    const r=await fetch("/api/analyze",{method:"POST",body:form});
+    const j=await r.json().catch(()=>({error:"Server error"}));
+    if(!r.ok||j.error)throw new Error(j.error||"Something went wrong");
+    render(j);
+    if(replace&&activeHistoryId){const items=readSavedHistory(),it=items.find(x=>x.id===activeHistoryId);
+      if(it){it.result=j;it.language=lang;it.chat=[];writeSavedHistory(items);history=[];$("msgs").textContent="";displayHistory()}else saveDocumentHistory(selectedFile.name,j)}
+    else saveDocumentHistory(selectedFile.name,j);
+  }catch(e){showErr(e.message);show("upload")}
+  finally{show("loading",false)}
+}
+
+async function picked(e){
+  const f=e.target.files[0];if(!f)return;
+  const allowed=[".pdf",".docx",".jpg",".jpeg",".png",".webp"];
+  const ext="."+(f.name.split(".").pop()||"").toLowerCase();
+  if(!allowed.includes(ext)){showErr(T[lang].errType);e.target.value="";return}
+  if(f.size===0){showErr(T[lang].errEmpty);e.target.value="";return}
+  if(f.size>MAX_MB*1024*1024){showErr(T[lang].errSize);e.target.value="";return}
+  selectedFile=f;doc=null;history=[];$ ("msgs").innerHTML="";
+  show("preview",false);
+  if(f.type.startsWith("image/")){
+    const url=URL.createObjectURL(f);$("preview").src=url;show("preview");show("fileInfo",false);
+  }else{
+    $("fileInfo").textContent=""+f.name+" · "+(f.size/1024/1024).toFixed(2)+" MB";show("fileInfo");
+  }
+  await analyze();e.target.value="";
+}
+$("cam").onchange=picked;$("file").onchange=picked;
+$("btnCam").onclick=()=>$("cam").click();$("btnFile").onclick=()=>$("file").click();
+
+function setLang(l){
+  if(l===lang)return;lang=l;paintStatic();
+  if(selectedFile&&doc)analyze(true);   // re-explain in the other language
+}
+$("l-te").onclick=()=>setLang("te");$("l-en").onclick=()=>setLang("en");
+
+function add(role,text){
+  const d=document.createElement("div");d.className="m "+(role==="user"?"user":"bot");d.textContent=text;
+  $("msgs").append(d);$("msgs").scrollTop=1e9;return d;
+}
+async function ask(){
+  const q=$("q").value.trim();if(!q||!doc)return;
+  $("q").value="";add("user",q);const w=add("bot",T[lang].thinking);$("send").disabled=true;
+  try{const j=await post("/api/chat",{question:q,doc,lang,history});w.textContent=j.answer;
+    history.push({role:"user",text:q},{role:"assistant",text:j.answer});updateSavedChat();}
+  catch(e){w.textContent="⚠️ "+e.message}
+  finally{$("send").disabled=false}
+}
+$("send").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
+
+function currentFileName(){const it=readSavedHistory().find(x=>x.id===activeHistoryId);return it?it.filename:(selectedFile?selectedFile.name:"")}
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function reportHTML(){
+  const t=T[lang],d=doc||{},fr=d.fee_receipt||{};
+  const sec=(h,body)=>body?`<div style="margin:0 0 14px;page-break-inside:avoid"><h2 style="font-size:16px;color:#0b5a54;border-bottom:2px solid #0f766e;padding-bottom:4px;margin:0 0 8px">${esc(h)}</h2>${body}</div>`:"";
+  const rows=a=>(a||[]).filter(x=>x&&(x.label||x.value)).map(x=>`<tr><td style="padding:5px 8px;color:#5b7270;width:42%;vertical-align:top;border-bottom:1px solid #e3eceb">${esc(x.label)}</td><td style="padding:5px 8px;font-weight:600;border-bottom:1px solid #e3eceb">${esc(x.value)}</td></tr>`).join("");
+  const tbl=r=>r?`<table style="width:100%;border-collapse:collapse;font-size:14px">${r}</table>`:"";
+  const list=(a,tag)=>(a||[]).length?`<${tag} style="margin:0;padding-left:22px;font-size:14px">${a.map(x=>`<li style="margin-bottom:4px">${esc(x)}</li>`).join("")}</${tag}>`:"";
+  const fkeys=["student_name","college_name","receipt_number","total_fee","amount_paid","amount_due","payment_date","payment_status"];
+  const feeRows=fr.is_fee_receipt?rows(fkeys.map((k,i)=>({label:t.feeL[i],value:k==="payment_status"?(t.status[fr[k]]||fr[k]||"—"):(fr[k]||"—")}))):"";
+  const top=[];if(d.amount_due)top.push({label:t.amount,value:d.amount_due});if(d.deadline)top.push({label:t.deadline,value:d.deadline});
+  const qa=(history||[]).map(m=>`<p style="margin:0 0 6px;font-size:14px"><b>${m.role==="user"?"Q":"A"}:</b> ${esc(m.text)}</p>`).join("");
+  return `<div style="font-family:'Noto Sans Telugu','Inter',Arial,sans-serif;color:#12302e;padding:6px;width:100%">
+    <div style="background:#0f766e;color:#fff;padding:14px 16px;border-radius:10px;margin-bottom:14px">
+      <div style="font-size:22px;font-weight:700">Artham అర్థం</div><div style="font-size:14px">${esc(t.reportTitle)}</div></div>
+    <p style="font-size:12px;color:#5b7270;margin:0 0 12px">${esc(t.file_)}: ${esc(currentFileName())} · ${new Date().toLocaleString()}</p>
+    ${sec(d.document_type||t.sum,`<p style="font-size:15px;margin:0">${esc(d.plain_summary)}</p>`)}
+    ${sec(t.fee,tbl(feeRows))}${sec(t.key,tbl(rows(top.concat(d.key_details||[]))))}
+    ${sec(t.dates,tbl(rows(d.important_dates)))}${sec(t.amts,tbl(rows(d.important_amounts)))}
+    ${sec(t.todo,list(d.what_to_do,"ol"))}${sec(t.warn,list(d.warnings,"ul"))}${sec(t.qa,qa)}
+    <p style="font-size:11px;color:#5b7270;border-top:1px solid #dce9e7;padding-top:8px">${esc(t.disc)}</p></div>`;
+}
+async function downloadPdf(){
+  if(!doc)return;const t=T[lang],btn=$("btnPdf");btn.disabled=true;btn.textContent=t.pdfBusy;showErr("");
+  try{
+    if(typeof html2pdf==="undefined")throw new Error("pdf-lib");
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;   // make sure Telugu font is loaded
+    const stamp=new Date().toISOString().slice(0,10);
+    // Pass the report as an HTML string: html2pdf builds its own render container, which avoids blank pages.
+    await html2pdf().set({margin:10,filename:`artham-report-${stamp}.pdf`,image:{type:"jpeg",quality:.95},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+      pagebreak:{mode:["css","legacy"]}}).from(reportHTML(),"string").save();
+  }catch(e){
+    // fallback: open printable report -> Save as PDF
+    const w=window.open("","_blank");
+    if(w){w.document.write("<!doctype html><meta charset=utf-8><title>Artham report</title><link href='https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&display=swap' rel='stylesheet'>"+reportHTML());w.document.close();setTimeout(()=>w.print(),800)}
+    else showErr(lang==="te"?"PDF తయారు చేయలేకపోయాం.":"Could not create the PDF. Please allow pop-ups and try again.");
+  }finally{btn.disabled=false;btn.textContent=t.pdf}
+}
+$("btnPdf").onclick=downloadPdf;
+
+function summaryText(){
+  if(!doc)return"";
+  return [doc.document_type,doc.plain_summary,doc.amount_due&&`${T[lang].amount}: ${doc.amount_due}`,
+    doc.deadline&&`${T[lang].deadline}: ${doc.deadline}`,...(doc.what_to_do||[]).map((s,i)=>`${i+1}. ${s}`)].filter(Boolean).join("\n");
+}
+$("btnListen").onclick=()=>{
+  if(!("speechSynthesis" in window)){showErr("Listening is not supported on this browser.");return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(summaryText());u.lang=T[lang].speech;speechSynthesis.speak(u);
+};
+$("btnCopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(summaryText()+"\n\n- Artham");$("btnCopy").textContent="✓"}
+  catch{showErr("Could not copy")}
+  setTimeout(()=>$("btnCopy").textContent=T[lang].copy,1500);
+};
+$("btnNew").onclick=()=>{selectedFile=null;doc=null;history=[];activeHistoryId=null;displayHistory();$("msgs").textContent="";$("preview").removeAttribute("src");$("fileInfo").textContent="";show("result",false);show("preview",false);show("fileInfo",false);show("upload");show("welcomeTitle");show("welcomeSubtitle");showErr("");if("speechSynthesis" in window)speechSynthesis.cancel()};
+
+$("clearHistory").onclick=()=>{if(!confirm(lang==="te"?"మొత్తం పత్రాల చరిత్రను తొలగించాలా?":"Clear all document history?"))return;localStorage.removeItem(HISTORY_KEY);activeHistoryId=null;displayHistory();};
+paintStatic();
+displayHistory();
+</script>
+</body>
+</html>
